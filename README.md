@@ -38,3 +38,10 @@ gcc rr_oghenedore.c -o rr
 ## What this demonstrates
 
 Process scheduling, algorithm comparison, and operating-system performance trade-offs.
+
+
+## Demo screenshot
+
+Round Robin scheduling and process timing results.
+
+![CPU Scheduling Algorithms Simulation demo output](01-CPU-Scheduling-Algorithms-Simulation%281%29.png)
