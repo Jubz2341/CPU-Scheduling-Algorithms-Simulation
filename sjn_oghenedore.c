@@ -16,29 +16,24 @@ typedef struct {
 } Process;
 
 
-void sort_processes(Process *processes) {
-    for (int i = 0; i < NUM_PROCESSES - 1; i++) {
-        for (int j = i + 1; j < NUM_PROCESSES; j++) {
-            if ((processes[j].burst_time < processes[i].burst_time) || 
-                (processes[j].burst_time == processes[i].burst_time && processes[j].arrival_time < processes[i].arrival_time)) {
-                Process temp = processes[i];
-                processes[i] = processes[j];
-                processes[j] = temp;
-            }
-        }
-    }
-}
-
 void *sjn_scheduling(void *arg) {
     Process *processes = (Process *)arg;
-sort_processes(processes);
+    int done[NUM_PROCESSES] = {0};
 
     int time = 0;
     printf("Starting SJN Scheduling...\n");
 
-    for (int i = 0; i < NUM_PROCESSES; i++) {
-        if (time < processes[i].arrival_time)
-            time = processes[i].arrival_time;
+    for (int completed = 0; completed < NUM_PROCESSES;) {
+        int i = -1;
+        for (int j = 0; j < NUM_PROCESSES; j++) {
+            if (!done[j] && processes[j].arrival_time <= time &&
+                (i == -1 || processes[j].burst_time < processes[i].burst_time ||
+                 (processes[j].burst_time == processes[i].burst_time &&
+                  processes[j].arrival_time < processes[i].arrival_time))) i = j;
+        }
+        if (i == -1) { time++; continue; }
+        done[i] = 1;
+        completed++;
         processes[i].start_time = time;
         printf("Process %d started execution at time %d seconds.\n", processes[i].pid, time);
         time += processes[i].burst_time;
