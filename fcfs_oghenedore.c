@@ -17,6 +17,15 @@ typedef struct {
 void *fcfs_scheduling(void *arg) {
     Process *processes = (Process *)arg;
 
+    // Stable sort by arrival time; equal arrivals retain their input order.
+    for (int i = 1; i < NUM_PROCESSES; i++) {
+        Process current = processes[i];
+        int j = i - 1;
+        while (j >= 0 && processes[j].arrival_time > current.arrival_time) {
+            processes[j + 1] = processes[j]; j--;
+        }
+        processes[j + 1] = current;
+    }
     int time = 0;
     printf("Starting FCFS Scheduling...\n");
 
