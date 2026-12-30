@@ -24,24 +24,39 @@ void *rr_scheduling(void *arg) {
     
     printf("Starting Round Robin Scheduling...\n");
     printf("Time Quantum = %d\n", TIME_QUANTUM);
+    int queue[NUM_PROCESSES], head = 0, tail = 0, count = 0;
+    bool admitted[NUM_PROCESSES] = {false};
     while (completed < NUM_PROCESSES) {
         for (int i = 0; i < NUM_PROCESSES; i++) {
-            if (processes[i].remaining_time > 0 && processes[i].arrival_time <= time) {
-                if (!first_execution[i]) {
-                    processes[i].start_time = time;
-                    first_execution[i] = true;
-                }
-                int exec_time = (processes[i].remaining_time > TIME_QUANTUM) ? TIME_QUANTUM : processes[i].remaining_time;
-                printf("Process %d executing for %d seconds at time %d.\n", processes[i].pid, exec_time, time);
-                time += exec_time;
-                processes[i].remaining_time -= exec_time;
-
-                if (processes[i].remaining_time == 0) {
-                    processes[i].completion_time = time;
-                    completed++;
-                    printf("Process %d finished execution at time %d.\n", processes[i].pid, time);
-                }
+            if (!admitted[i] && processes[i].arrival_time <= time) {
+                queue[tail] = i; tail = (tail + 1) % NUM_PROCESSES;
+                count++; admitted[i] = true;
             }
+        }
+        if (count == 0) { time++; continue; }
+        int i = queue[head]; head = (head + 1) % NUM_PROCESSES; count--;
+        if (!first_execution[i]) {
+            processes[i].start_time = time; first_execution[i] = true;
+        }
+        int exec_time = processes[i].remaining_time > TIME_QUANTUM
+            ? TIME_QUANTUM : processes[i].remaining_time;
+        printf("Process %d executing for %d seconds at time %d.\n", processes[i].pid, exec_time, time);
+        time += exec_time; processes[i].remaining_time -= exec_time;
+        // Admit jobs arriving during this time slice, in arrival order.
+        for (;;) {
+            int next = -1;
+            for (int j = 0; j < NUM_PROCESSES; j++)
+                if (!admitted[j] && processes[j].arrival_time <= time &&
+                    (next == -1 || processes[j].arrival_time < processes[next].arrival_time)) next = j;
+            if (next == -1) break;
+            queue[tail] = next; tail = (tail + 1) % NUM_PROCESSES;
+            count++; admitted[next] = true;
+        }
+        if (processes[i].remaining_time == 0) {
+            processes[i].completion_time = time; completed++;
+            printf("Process %d finished execution at time %d.\n", processes[i].pid, time);
+        } else {
+            queue[tail] = i; tail = (tail + 1) % NUM_PROCESSES; count++;
         }
     }
 
@@ -50,8 +65,8 @@ void *rr_scheduling(void *arg) {
     float total_waiting_time = 0, total_turnaround_time = 0;
 
     for (int i = 0; i < NUM_PROCESSES; i++) {
+        processes[i].turnaround_time = processes[i].completion_time - processes[i].arrival_time;
         processes[i].waiting_time = processes[i].turnaround_time - processes[i].burst_time;
-	processes[i].turnaround_time = processes[i].completion_time - processes[i].arrival_time;
         total_waiting_time += processes[i].waiting_time;
         total_turnaround_time += processes[i].turnaround_time;
 
